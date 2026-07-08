@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes App</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --surface: #ffffff;
+            --surface-soft: #f8fafc;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --accent: #6366f1;
+            --accent-strong: #4f46e5;
+            --border: #e5e7eb;
+            --shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 520px;
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: 1.7rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 128px;
+            margin-bottom: 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            background-color: var(--surface-soft);
+            color: var(--text);
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+        }
+
+        button {
+            padding: 10px 18px;
+            font-size: 15px;
+            font-weight: 600;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 20px;
+            transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+        }
+
+        button:hover {
+            background-color: var(--accent-strong);
+            transform: translateY(-1px);
+        }
+
+        .search-box {
+            margin-bottom: 16px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            font-size: 14px;
+            color: var(--text);
+            background-color: var(--surface-soft);
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+        }
+
+        #notesList {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .note-item {
+            background-color: var(--surface-soft);
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .note-text {
+            flex: 1;
+            word-break: break-word;
+            color: var(--text);
+        }
+
+        .delete-button {
+            background-color: white;
+            color: #ef4444;
+            border: 1px solid #fecaca;
+            padding: 7px 12px;
+            font-size: 14px;
+            min-width: auto;
+            margin-left: 10px;
+            width: auto;
+            margin-bottom: 0;
+            box-shadow: none;
+        }
+
+        .delete-button:hover {
+            background-color: #fef2f2;
+            color: #dc2626;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 16px;
+            }
+
+            .container {
+                padding: 18px;
+            }
+        }
+    </style>
+    <script>
+        function renderNotes(searchQuery = '') {
+            const notesList = document.getElementById('notesList');
+            const savedNotes = JSON.parse(localStorage.getItem('notes')) || [];
+            const normalizedQuery = searchQuery.toLowerCase();
+            
+            notesList.innerHTML = '';
+            
+            const visibleNotes = savedNotes
+                .map((note, index) => ({ note, index }))
+                .filter(({ note }) => note.toLowerCase().includes(normalizedQuery));
+            
+            visibleNotes.forEach(({ note, index }) => {
+                const noteItem = document.createElement('div');
+                noteItem.className = 'note-item';
+                
+                const noteText = document.createElement('span');
+                noteText.className = 'note-text';
+                noteText.textContent = note;
+                
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'delete-button';
+                deleteButton.textContent = 'Delete';
+                deleteButton.addEventListener('click', () => deleteNote(index));
+                
+                noteItem.appendChild(noteText);
+                noteItem.appendChild(deleteButton);
+                notesList.appendChild(noteItem);
+            });
+        }
+        
+        function deleteNote(index) {
+            const savedNotes = JSON.parse(localStorage.getItem('notes')) || [];
+            savedNotes.splice(index, 1);
+            localStorage.setItem('notes', JSON.stringify(savedNotes));
+            const searchInput = document.getElementById('searchInput');
+            renderNotes(searchInput.value);
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const noteInput = document.getElementById('noteInput');
+            const saveButton = document.getElementById('saveButton');
+            const searchInput = document.getElementById('searchInput');
+            
+            renderNotes();
+            
+            saveButton.addEventListener('click', () => {
+                const noteText = noteInput.value.trim();
+                
+                if (noteText === '') {
+                    alert('Please enter a note!');
+                    return;
+                }
+                
+                const savedNotes = JSON.parse(localStorage.getItem('notes')) || [];
+                savedNotes.push(noteText);
+                localStorage.setItem('notes', JSON.stringify(savedNotes));
+                
+                noteInput.value = '';
+                renderNotes(searchInput.value);
+            });
+
+            searchInput.addEventListener('input', (event) => {
+                renderNotes(event.target.value);
+            });
+        });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>Notes App</h1>
+        <textarea id="noteInput" placeholder="Enter your note here..."></textarea>
+        <button id="saveButton">Save Note</button>
+        <div class="search-box">
+            <input id="searchInput" type="search" placeholder="Search notes..." />
+        </div>
+        <div id="notesList"></div>
+    </div>
+</body>
+</html>
